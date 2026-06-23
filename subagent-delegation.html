@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subagent Delegation in Agentic Coding Workflows</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a212b;
+      --surface-2: #222b38;
+      --border: #2f3a49;
+      --text: #e6eaf0;
+      --text-muted: #9aa7b8;
+      --accent: #5eb1ef;       /* orchestrator / primary */
+      --accent-2: #7ee0b8;     /* subagents / success */
+      --accent-3: #f0b46e;     /* warnings / cons */
+      --accent-4: #c89bf0;     /* specialization */
+      --good: #6fcf97;
+      --bad: #eb6f6f;
+      --radius: 12px;
+      --maxw: 1080px;
+      --prose: 70ch;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.30), 0 10px 28px rgba(0, 0, 0, 0.24);
+      --focus-ring: #8fd0ff;
+      font-size: 16px;
+    }
+
+    * { box-sizing: border-box; }
+
+    @media (prefers-reduced-motion: no-preference) {
+      html { scroll-behavior: smooth; }
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+    }
+
+    ::selection { background: rgba(94, 177, 239, 0.32); color: #ffffff; }
+
+    a {
+      color: var(--accent);
+      text-underline-offset: 0.18em;
+      transition: color 0.15s ease;
+    }
+    a:hover { color: #8fd0ff; }
+
+    :where(a, .diagram, .skip-link):focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+
+    header.page-header {
+      padding: 3.5rem 1.5rem 2.5rem;
+      text-align: center;
+      background:
+        radial-gradient(900px 400px at 50% -10%, rgba(94, 177, 239, 0.18), transparent 60%),
+        linear-gradient(180deg, #131a22, var(--bg));
+      border-bottom: 1px solid var(--border);
+    }
+
+    header.page-header h1 {
+      margin: 0 auto 0.75rem;
+      max-width: 18ch;
+      font-size: clamp(1.8rem, 4.5vw, 3rem);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+    }
+
+    header.page-header .lead {
+      margin: 0 auto;
+      max-width: 62ch;
+      color: var(--text-muted);
+      font-size: clamp(1rem, 2vw, 1.18rem);
+    }
+
+    .badge {
+      display: inline-block;
+      margin-bottom: 1.2rem;
+      padding: 0.3rem 0.8rem;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--accent);
+      font-size: 0.8rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    main {
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: 0 1.5rem 4rem;
+    }
+
+    section { padding: 2.75rem 0; border-bottom: 1px solid var(--border); }
+    section:last-of-type { border-bottom: none; }
+
+    h2 {
+      font-size: clamp(1.45rem, 3vw, 2.05rem);
+      letter-spacing: -0.01em;
+      margin: 0 0 0.5rem;
+      line-height: 1.2;
+      text-wrap: balance;
+    }
+
+    h2 .num {
+      display: inline-block;
+      margin-right: 0.65rem;
+      padding: 0.12em 0.5em;
+      background: rgba(94, 177, 239, 0.12);
+      border: 1px solid rgba(94, 177, 239, 0.24);
+      border-radius: 7px;
+      color: var(--accent);
+      font-size: 0.62em;
+      font-weight: 700;
+      vertical-align: 0.18em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    h3 { font-size: 1.15rem; line-height: 1.3; margin: 1.6rem 0 0.5rem; text-wrap: balance; }
+
+    .section-intro {
+      color: var(--text-muted);
+      max-width: var(--prose);
+      margin-top: 0.35rem;
+      font-size: 1.05rem;
+    }
+
+    p { max-width: 72ch; text-wrap: pretty; }
+
+    /* Definition / callout box */
+    .callout {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      background: var(--surface);
+      background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+      border-radius: var(--radius);
+      padding: 1.05rem 1.3rem;
+      margin: 1.5rem 0;
+    }
+    .callout.tip {
+      border-left-color: var(--accent-2);
+      background: var(--surface);
+      background: color-mix(in srgb, var(--accent-2) 8%, var(--surface));
+    }
+    .callout.warn {
+      border-left-color: var(--accent-3);
+      background: var(--surface);
+      background: color-mix(in srgb, var(--accent-3) 8%, var(--surface));
+    }
+    .callout strong { color: var(--text); }
+
+    /* Card grid for "why it matters" */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.35rem;
+      transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .card:hover {
+      border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+      transform: translateY(-3px);
+      box-shadow: var(--shadow);
+    }
+    .card h3 { margin-top: 0; display: flex; align-items: center; gap: 0.55rem; }
+    .card .ico {
+      width: 1.6rem; height: 1.6rem; flex: 0 0 auto;
+      border-radius: 6px; display: grid; place-items: center;
+      background: var(--surface-2); font-size: 0.95rem;
+    }
+    .card p { margin: 0.3rem 0 0; color: var(--text-muted); font-size: 0.96rem; }
+
+    /* Figures / diagrams */
+    figure {
+      margin: 2rem 0 0.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.35rem;
+    }
+    /* Horizontal-scroll wrapper keeps complex SVGs legible without
+       shrinking text below readable size on small screens. */
+    .diagram {
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 8px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+    .diagram svg { width: 100%; height: auto; display: block; min-width: 600px; }
+    .diagram::-webkit-scrollbar { height: 9px; }
+    .diagram::-webkit-scrollbar-track { background: transparent; }
+    .diagram::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+    .diagram::-webkit-scrollbar-thumb:hover { background: #3c4a5c; }
+    figcaption {
+      margin: 1rem auto 0;
+      max-width: 68ch;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      line-height: 1.55;
+      text-align: center;
+    }
+
+    /* Pros / cons */
+    .twocol {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+    @media (max-width: 720px) { .twocol { grid-template-columns: 1fr; } }
+
+    .panel {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.2rem 1.35rem;
+      background: var(--surface);
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .panel:hover { box-shadow: var(--shadow); }
+    .panel.pros { border-top: 3px solid var(--good); }
+    .panel.cons { border-top: 3px solid var(--bad); }
+    .panel h3 { margin-top: 0; }
+    .panel ul { margin: 0.4rem 0 0; padding-left: 1.1rem; }
+    .panel li { margin: 0.5rem 0; color: var(--text-muted); }
+    .panel li strong { color: var(--text); }
+
+    /* When good / when not */
+    .scenarios { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem; }
+    @media (max-width: 720px) { .scenarios { grid-template-columns: 1fr; } }
+    .scenario-list { list-style: none; padding: 0; margin: 0.5rem 0 0; }
+    .scenario-list li {
+      display: flex; gap: 0.65rem; align-items: flex-start;
+      padding: 0.6rem 0; border-bottom: 1px dashed var(--border);
+    }
+    .scenario-list li:last-child { border-bottom: none; }
+    .tag { flex: 0 0 auto; font-weight: 700; line-height: 1.5; }
+    .tag.yes { color: var(--good); }
+    .tag.no { color: var(--bad); }
+    .scenario-list li span.body { color: var(--text-muted); }
+    .scenario-list li span.body strong { color: var(--text); }
+
+    /* Best practices */
+    ol.practices { counter-reset: step; list-style: none; padding: 0; margin: 1.25rem 0 0; }
+    ol.practices > li {
+      position: relative;
+      padding: 1rem 1.15rem 1rem 3.4rem;
+      margin-bottom: 0.8rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    ol.practices > li:hover {
+      border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+      box-shadow: var(--shadow);
+    }
+    ol.practices > li::before {
+      counter-increment: step;
+      content: counter(step);
+      position: absolute; left: 1rem; top: 0.95rem;
+      width: 1.7rem; height: 1.7rem;
+      display: grid; place-items: center;
+      background: var(--accent); color: #08151f;
+      border-radius: 50%; font-weight: 700; font-size: 0.9rem;
+    }
+    ol.practices > li strong { color: var(--text); }
+    ol.practices > li p { margin: 0.2rem 0 0; color: var(--text-muted); }
+
+    /* Key takeaways */
+    .takeaways {
+      background: linear-gradient(180deg, var(--surface), var(--surface-2));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-top: 1.25rem;
+    }
+    .takeaways ul { margin: 0; padding-left: 1.2rem; }
+    .takeaways li { margin: 0.55rem 0; }
+
+    code {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 0.08em 0.4em;
+      font-size: 0.88em;
+      font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+      overflow-wrap: anywhere;
+    }
+
+    footer {
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: 2rem 1.5rem 3rem;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      border-top: 1px solid var(--border);
+    }
+
+    /* SVG shared text styles */
+    svg text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    /* Brighten + slightly enlarge the small secondary diagram labels so they
+       stay legible when the SVG is scaled down. CSS overrides the inline
+       presentation attributes without changing what the diagram depicts. */
+    .diagram svg text[fill="#9aa7b8"] { fill: #b7c2d2; }
+    .diagram svg text[font-size="11.5"] { font-size: 12.5px; font-weight: 500; }
+
+    .skip-link {
+      position: absolute; left: -999px; top: 0;
+      background: var(--accent); color: #08151f; padding: 0.5rem 1rem; border-radius: 0 0 8px 0;
+    }
+    .skip-link:focus { left: 0; z-index: 10; }
+
+    /* Respect users who prefer reduced motion: neutralize transitions,
+       animations, transforms-on-hover, and smooth scrolling. */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+      }
+      .card:hover { transform: none; }
+    }
+
+    /* Print-friendly (presentation hand-out): light theme, no shadows,
+       keep cards/figures from splitting across pages. */
+    @media print {
+      :root {
+        --bg: #ffffff; --surface: #ffffff; --surface-2: #f4f6f9;
+        --text: #14181f; --text-muted: #3c4654; --border: #c4ccd6;
+        --accent: #1666b0; --good: #1f8a4c; --bad: #c0392b;
+        --shadow: none;
+      }
+      body { background: #ffffff; color: var(--text); }
+      header.page-header { background: none; }
+      a { color: var(--text); text-decoration: underline; }
+      section { border-bottom: 1px solid var(--border); }
+      .card, .panel, figure, .callout, .takeaways, ol.practices > li {
+        box-shadow: none !important;
+        break-inside: avoid;
+      }
+      figure, .card, .panel { page-break-inside: avoid; }
+      .diagram svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="page-header">
+    <span class="badge">Agentic Coding &middot; Architecture Pattern</span>
+    <h1>Why Subagent Delegation Matters in Agentic Coding</h1>
+    <p class="lead">
+      A primary <strong>orchestrator</strong> agent spawns specialized <strong>subagents</strong>. Each
+      one works in its own isolated context window on a scoped task, then returns a compact result.
+      This page covers the pattern, when to use it, and the tradeoffs.
+    </p>
+  </header>
+
+  <main id="main">
+
+    <!-- 1. INTRO / DEFINITION -->
+    <section id="what">
+      <h2><span class="num">01</span>What is subagent delegation?</h2>
+      <p class="section-intro">
+        Subagent delegation is a multi-agent orchestration pattern. Instead of one agent doing
+        everything in a single, growing conversation, a coordinating agent splits the work into
+        scoped jobs and hands each one to a fresh subagent.
+      </p>
+
+      <div class="callout">
+        <strong>Definition.</strong> A <em>subagent</em> is a secondary agent that the
+        orchestrator (the "main" or "lead" agent) invokes to handle one bounded task, like
+        "explore the auth module and summarize how sessions work" or "review this diff for security
+        issues." It runs in its <strong>own isolated context window</strong>, makes its own tool
+        calls, and returns a <strong>single final message</strong>. Its intermediate reasoning and the
+        raw files it read stay inside the subagent and never reach the orchestrator. The summary is short
+        only because you tell it to be: that's a <strong>return contract you enforce</strong> (see Best
+        Practice&nbsp;3), not an automatic effect of isolation.
+      </div>
+
+      <p>
+        Think of a <strong>tech lead delegating to focused teammates</strong>. The lead holds the
+        overall plan. Each teammate goes deep on one thing, then reports the conclusion instead of
+        every keystroke behind it. The lead merges those reports into the next decision.
+      </p>
+    </section>
+
+    <!-- 2. WHY IT MATTERS -->
+    <section id="why">
+      <h2><span class="num">02</span>Why it matters</h2>
+      <p class="section-intro">
+        The benefits stack up. The most important one is context isolation, and it's what makes
+        the others (parallelism, specialization, reliability) work in practice.
+      </p>
+
+      <div class="grid">
+        <div class="card">
+          <h3><span class="ico" aria-hidden="true">&#129504;</span>Context window management</h3>
+          <p>
+            A subagent reads ten files and writes a three-sentence answer. Only those three sentences
+            go back to the main thread. The orchestrator's context stays focused on decisions instead of
+            filling up with raw search output, dead-ends, and noisy tool results. That keeps the
+            model accurate as the task grows.
+          </p>
+        </div>
+        <div class="card">
+          <h3><span class="ico" aria-hidden="true">&#9889;</span>Parallelism &amp; concurrency</h3>
+          <p>
+            Independent subtasks (search the frontend, search the backend, check the tests) can run at
+            once. Wall-clock time then tracks the slowest branch <em>within the concurrency
+            limit</em>, plus the orchestrator's fan-in step, not the sum of all branches. The win
+            is biggest for broad exploration and research. Most coding work has fewer truly parallel
+            branches, so this helps read-and-explore sweeps more than tightly-coupled edits.
+          </p>
+        </div>
+        <div class="card">
+          <h3><span class="ico" aria-hidden="true">&#127919;</span>Specialization</h3>
+          <p>
+            Each subagent can have its own prompt, tools, and limits for a role:
+            <em>explore</em>, <em>plan</em>, <em>engineer</em>, <em>architect</em>, <em>researcher</em>,
+            <em>reviewer</em>. A reviewer can be told to be skeptical. An explorer can be read-only. Tight
+            roles give more reliable, on-task output than one generalist prompt.
+          </p>
+        </div>
+        <div class="card">
+          <h3><span class="ico" aria-hidden="true">&#128176;</span>Token / cost tradeoffs</h3>
+          <p>
+            Delegation <em>usually raises</em> total token spend. Each subagent rebuilds its own
+            context and the orchestrator pays to coordinate, so a broad fan-out can cost several times a
+            single-agent run. What it reliably shrinks is the <em>orchestrator's</em> context, not the total
+            bill. Real savings are the exception: a subagent that reads a huge input and returns a
+            tiny summary, or avoiding one ever-growing main thread. One good lever is giving high-volume
+            subagents cheaper, smaller models, which turns per-subagent context into a cost knob you can tune.
+          </p>
+        </div>
+        <div class="card">
+          <h3><span class="ico" aria-hidden="true">&#9201;</span>Latency tradeoffs</h3>
+          <p>
+            Parallel fan-out cuts latency for independent work. But spawning, prompting, and
+            synthesizing add fixed overhead per subagent. For a quick edit, that
+            overhead is bigger than any gain. Delegation can be <em>synchronous</em> (block and wait) or
+            <em>asynchronous/background</em>. A background subagent runs while the orchestrator keeps
+            going, which hides the latency instead of stalling on it.
+          </p>
+        </div>
+        <div class="card">
+          <h3><span class="ico" aria-hidden="true">&#129521;</span>Reliability &amp; focus</h3>
+          <p>
+            A failing or hallucinating subagent stays contained. Its bad output
+            is one report the orchestrator can check, retry, or throw away, not a corrupted
+            shared history. Smaller, focused contexts also reduce <em>context rot</em>, the slow
+            decline in recall and accuracy as a context fills with tokens (the classic "lost in the middle"
+            positional dip is one case of it). It's a gradient, not a hard cliff.
+          </p>
+        </div>
+      </div>
+
+      <div class="callout warn">
+        <strong>The core tension.</strong> Isolation causes both the benefits <em>and</em> the
+        costs. A subagent that can't see the main context is focused, parallelizable, and contained.
+        But it also can't share live state, so any task that needs tight back-and-forth with the
+        orchestrator pays a heavy coordination tax.
+      </div>
+    </section>
+
+    <!-- 3. DIAGRAMS -->
+    <section id="diagrams">
+      <h2><span class="num">03</span>How it works (diagrams)</h2>
+      <p class="section-intro">
+        Two views of the same pattern: the <strong>topology</strong> (who talks to whom) and the
+        <strong>sequence</strong> (what happens over time, and where context stays isolated).
+      </p>
+
+      <!-- DIAGRAM 1: Fan-out / fan-in topology -->
+      <figure>
+        <div class="diagram" tabindex="0" aria-label="Figure 1 diagram, scroll horizontally to view the full width">
+        <svg viewBox="0 0 900 460" role="img" aria-labelledby="fig1-title fig1-desc">
+          <title id="fig1-title">Orchestrator fan-out / fan-in topology</title>
+          <desc id="fig1-desc">
+            A central orchestrator agent delegates scoped tasks to four specialized subagents in parallel.
+            Each subagent has its own isolated context window and returns a compact summary back to the
+            orchestrator, which synthesizes the results.
+          </desc>
+
+          <defs>
+            <marker id="arrowDown" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L6,3 L0,6 Z" fill="#5eb1ef" />
+            </marker>
+            <marker id="arrowUp" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L6,3 L0,6 Z" fill="#7ee0b8" />
+            </marker>
+          </defs>
+
+          <!-- Orchestrator -->
+          <rect x="330" y="20" width="240" height="74" rx="12" fill="#1f3346" stroke="#5eb1ef" stroke-width="2" />
+          <text x="450" y="50" text-anchor="middle" fill="#e6eaf0" font-size="19" font-weight="700">Orchestrator</text>
+          <text x="450" y="72" text-anchor="middle" fill="#9aa7b8" font-size="13">Holds plan &amp; shared context</text>
+
+          <!-- Fan-out / fan-in arrows -->
+          <!-- down arrows (delegate) -->
+          <path d="M390,94 C300,150 180,160 120,200" fill="none" stroke="#5eb1ef" stroke-width="2" marker-end="url(#arrowDown)" />
+          <path d="M420,94 C380,150 340,165 315,200" fill="none" stroke="#5eb1ef" stroke-width="2" marker-end="url(#arrowDown)" />
+          <path d="M480,94 C520,150 560,165 585,200" fill="none" stroke="#5eb1ef" stroke-width="2" marker-end="url(#arrowDown)" />
+          <path d="M510,94 C600,150 720,160 780,200" fill="none" stroke="#5eb1ef" stroke-width="2" marker-end="url(#arrowDown)" />
+
+          <text x="225" y="135" text-anchor="middle" fill="#5eb1ef" font-size="12" font-weight="600">delegate (full task brief)</text>
+
+          <!-- Subagents -->
+          <!-- Explore -->
+          <rect x="40" y="200" width="160" height="86" rx="10" fill="#21302a" stroke="#7ee0b8" stroke-width="1.6" />
+          <text x="120" y="228" text-anchor="middle" fill="#e6eaf0" font-size="15" font-weight="700">Explorer</text>
+          <text x="120" y="248" text-anchor="middle" fill="#9aa7b8" font-size="11.5">read-only codebase scan</text>
+          <text x="120" y="266" text-anchor="middle" fill="#9aa7b8" font-size="11.5">isolated context</text>
+
+          <!-- Researcher -->
+          <rect x="235" y="200" width="160" height="86" rx="10" fill="#21302a" stroke="#7ee0b8" stroke-width="1.6" />
+          <text x="315" y="228" text-anchor="middle" fill="#e6eaf0" font-size="15" font-weight="700">Researcher</text>
+          <text x="315" y="248" text-anchor="middle" fill="#9aa7b8" font-size="11.5">docs &amp; API lookup</text>
+          <text x="315" y="266" text-anchor="middle" fill="#9aa7b8" font-size="11.5">isolated context</text>
+
+          <!-- Engineer -->
+          <rect x="505" y="200" width="160" height="86" rx="10" fill="#21302a" stroke="#7ee0b8" stroke-width="1.6" />
+          <text x="585" y="228" text-anchor="middle" fill="#e6eaf0" font-size="15" font-weight="700">Engineer</text>
+          <text x="585" y="248" text-anchor="middle" fill="#9aa7b8" font-size="11.5">scoped implementation</text>
+          <text x="585" y="266" text-anchor="middle" fill="#9aa7b8" font-size="11.5">isolated context</text>
+
+          <!-- Reviewer -->
+          <rect x="700" y="200" width="160" height="86" rx="10" fill="#21302a" stroke="#7ee0b8" stroke-width="1.6" />
+          <text x="780" y="228" text-anchor="middle" fill="#e6eaf0" font-size="15" font-weight="700">Reviewer</text>
+          <text x="780" y="248" text-anchor="middle" fill="#9aa7b8" font-size="11.5">skeptical diff review</text>
+          <text x="780" y="266" text-anchor="middle" fill="#9aa7b8" font-size="11.5">isolated context</text>
+
+          <!-- up arrows (return summary) -->
+          <path d="M140,200 C200,150 300,120 405,92" fill="none" stroke="#7ee0b8" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrowUp)" />
+          <path d="M325,200 C360,160 400,130 430,94" fill="none" stroke="#7ee0b8" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrowUp)" />
+          <path d="M595,200 C560,160 510,130 472,94" fill="none" stroke="#7ee0b8" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrowUp)" />
+          <path d="M760,200 C700,150 600,120 498,92" fill="none" stroke="#7ee0b8" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrowUp)" />
+
+          <text x="690" y="135" text-anchor="middle" fill="#7ee0b8" font-size="12" font-weight="600">return (compact summary)</text>
+
+          <!-- Synthesis note -->
+          <rect x="285" y="350" width="330" height="74" rx="10" fill="#2a2440" stroke="#c89bf0" stroke-width="1.6" />
+          <text x="450" y="378" text-anchor="middle" fill="#e6eaf0" font-size="15" font-weight="700">Synthesis</text>
+          <text x="450" y="399" text-anchor="middle" fill="#9aa7b8" font-size="12">Orchestrator merges summaries into next decision</text>
+          <text x="450" y="416" text-anchor="middle" fill="#9aa7b8" font-size="12">&amp; the final patch / answer</text>
+          <path d="M450,94 L450,348" fill="none" stroke="#c89bf0" stroke-width="1.5" stroke-dasharray="3 4" marker-end="url(#arrowDown)" opacity="0.7" />
+        </svg>
+        </div>
+        <figcaption>
+          <strong>Figure 1: Fan-out / fan-in topology.</strong> Solid blue lines are delegation
+          (orchestrator &rarr; subagents). Dashed green lines are compact returns (subagents &rarr;
+          orchestrator). Each subagent box runs in its own isolated context window. Only its final message
+          crosses back, kept short by the return contract you set. The orchestrator then merges the results.
+        </figcaption>
+      </figure>
+
+      <!-- DIAGRAM 2: Sequence / lifecycle -->
+      <figure>
+        <div class="diagram" tabindex="0" aria-label="Figure 2 diagram, scroll horizontally to view the full width">
+        <svg viewBox="0 0 900 420" role="img" aria-labelledby="fig2-title fig2-desc">
+          <title id="fig2-title">Delegation lifecycle sequence</title>
+          <desc id="fig2-desc">
+            A sequence diagram showing the orchestrator delegating a task to a subagent. The subagent runs
+            many tool calls inside an isolated context boundary, then returns a single compact summary that
+            the orchestrator adds to the main context.
+          </desc>
+
+          <defs>
+            <marker id="seqArrow" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L6,3 L0,6 Z" fill="#cdd6e2" />
+            </marker>
+          </defs>
+
+          <!-- Lifelines -->
+          <!-- User -->
+          <rect x="40" y="20" width="150" height="44" rx="8" fill="#1f3346" stroke="#5eb1ef" stroke-width="1.6" />
+          <text x="115" y="48" text-anchor="middle" fill="#e6eaf0" font-size="14" font-weight="700">User</text>
+          <line x1="115" y1="64" x2="115" y2="390" stroke="#2f3a49" stroke-width="1.5" />
+
+          <!-- Orchestrator -->
+          <rect x="285" y="20" width="170" height="44" rx="8" fill="#1f3346" stroke="#5eb1ef" stroke-width="1.6" />
+          <text x="370" y="48" text-anchor="middle" fill="#e6eaf0" font-size="14" font-weight="700">Orchestrator</text>
+          <line x1="370" y1="64" x2="370" y2="390" stroke="#2f3a49" stroke-width="1.5" />
+
+          <!-- Subagent -->
+          <rect x="640" y="20" width="180" height="44" rx="8" fill="#21302a" stroke="#7ee0b8" stroke-width="1.6" />
+          <text x="730" y="48" text-anchor="middle" fill="#e6eaf0" font-size="14" font-weight="700">Subagent</text>
+          <line x1="730" y1="64" x2="730" y2="390" stroke="#2f3a49" stroke-width="1.5" />
+
+          <!-- Step 1: user -> orchestrator -->
+          <line x1="115" y1="95" x2="368" y2="95" stroke="#cdd6e2" stroke-width="1.8" marker-end="url(#seqArrow)" />
+          <text x="240" y="88" text-anchor="middle" fill="#9aa7b8" font-size="12">1. high-level goal</text>
+
+          <!-- Step 2: orchestrator -> subagent (delegate) -->
+          <line x1="370" y1="135" x2="728" y2="135" stroke="#5eb1ef" stroke-width="1.8" marker-end="url(#seqArrow)" />
+          <text x="550" y="128" text-anchor="middle" fill="#5eb1ef" font-size="12">2. delegate scoped task + full brief</text>
+
+          <!-- Isolated context box around subagent activity -->
+          <rect x="600" y="150" width="280" height="150" rx="10" fill="rgba(126,224,184,0.07)" stroke="#7ee0b8" stroke-width="1.4" stroke-dasharray="6 4" />
+          <text x="740" y="170" text-anchor="middle" fill="#7ee0b8" font-size="12" font-weight="700">isolated context window</text>
+
+          <!-- self tool-calls -->
+          <path d="M730,185 h60 v22 h-58" fill="none" stroke="#cdd6e2" stroke-width="1.6" marker-end="url(#seqArrow)" />
+          <text x="740" y="227" text-anchor="middle" fill="#9aa7b8" font-size="11.5">3. many tool calls:</text>
+          <text x="740" y="244" text-anchor="middle" fill="#9aa7b8" font-size="11.5">read / grep / run / draft</text>
+          <text x="740" y="266" text-anchor="middle" fill="#9aa7b8" font-size="11.5">(verbose output stays here,</text>
+          <text x="740" y="283" text-anchor="middle" fill="#9aa7b8" font-size="11.5">never reaches orchestrator)</text>
+
+          <!-- Step 4: subagent -> orchestrator (summary) -->
+          <line x1="728" y1="325" x2="372" y2="325" stroke="#7ee0b8" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#seqArrow)" />
+          <text x="550" y="318" text-anchor="middle" fill="#7ee0b8" font-size="12">4. return compact summary only</text>
+
+          <!-- Step 5: orchestrator -> user -->
+          <line x1="368" y1="365" x2="117" y2="365" stroke="#cdd6e2" stroke-width="1.8" marker-end="url(#seqArrow)" />
+          <text x="242" y="358" text-anchor="middle" fill="#9aa7b8" font-size="12">5. synthesized result</text>
+        </svg>
+        </div>
+        <figcaption>
+          <strong>Figure 2: Delegation lifecycle.</strong> The dashed box marks the subagent's
+          isolated context. Its many tool calls and verbose output (step 3) never cross back. Only the
+          final message (step 4) returns, short because you told it to be, which keeps the
+          orchestrator's context small enough to reason clearly.
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- 4. PROS / CONS -->
+    <section id="proscons">
+      <h2><span class="num">04</span>Pros &amp; cons</h2>
+      <p class="section-intro">A balanced view. The same isolation that creates the upsides creates most of the downsides.</p>
+
+      <div class="twocol">
+        <div class="panel pros">
+          <h3><span aria-hidden="true">&#9989;</span> Pros</h3>
+          <ul>
+            <li><strong>Clean main context.</strong> Raw exploration and tool noise stay out of the orchestrator's thread, so it stays accurate on long tasks.</li>
+            <li><strong>Parallel throughput.</strong> Independent branches run at the same time, so wall-clock time tracks the slowest branch within the concurrency cap (plus synthesis), not the sum.</li>
+            <li><strong>Specialized behavior.</strong> Role-specific prompts, tools, and permissions (like a read-only explorer or a skeptical reviewer) raise quality.</li>
+            <li><strong>Fault containment.</strong> A bad subagent result is one report to verify, retry, or discard, not a corrupted shared history.</li>
+            <li><strong>Scales to large codebases.</strong> Broad multi-file work spreads across fresh contexts. Modern windows are big (1M&ndash;10M tokens), so the real limit is rarely raw capacity but <em>effective</em> context. Isolation keeps each agent inside its reliable range and limits context rot.</li>
+            <li><strong>Reusability.</strong> Well-defined subagent roles work across many tasks and projects.</li>
+          </ul>
+        </div>
+        <div class="panel cons">
+          <h3><span aria-hidden="true">&#9888;&#65039;</span> Cons</h3>
+          <ul>
+            <li><strong>Coordination overhead.</strong> Spawning, briefing, and synthesizing add fixed latency and tokens per subagent.</li>
+            <li><strong>Context duplication cost.</strong> Each subagent rebuilds its own context, so broad fan-outs can multiply total token usage.</li>
+            <li><strong>Lossy summaries.</strong> The orchestrator only sees the summary, so a subagent that drops a key detail can mislead the whole plan.</li>
+            <li><strong>No shared live state.</strong> Subagents can't easily see each other's in-progress work, which risks conflicts or duplicated effort, unless you coordinate through shared files or artifacts.</li>
+            <li><strong>Harder to debug.</strong> Reasoning is split across hidden contexts, so it's harder to trace <em>why</em> a result came out the way it did.</li>
+            <li><strong>Orchestration complexity.</strong> Scoping, prompting, and merging are extra design surface you can get wrong.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. WHEN GOOD / WHEN NOT -->
+    <section id="when">
+      <h2><span class="num">05</span>When to delegate, and when not to</h2>
+      <p class="section-intro">
+        Rule of thumb: delegate when the work is <strong>independent, bounded, and produces a small
+        summary from a large amount of input</strong>. Keep it inline when the work is small or needs tight
+        shared state.
+      </p>
+
+      <div class="scenarios">
+        <div class="panel">
+          <h3 style="color: var(--good);">Good to delegate</h3>
+          <ul class="scenario-list">
+            <li><span class="tag yes" aria-hidden="true">&#10003;</span><span class="body"><strong>Large multi-file exploration.</strong> "Map how authentication flows through the codebase": lots of reading, a small answer.</span></li>
+            <li><span class="tag yes" aria-hidden="true">&#10003;</span><span class="body"><strong>Parallel independent research.</strong> Compare three libraries, or scan frontend and backend at once. The branches don't depend on each other.</span></li>
+            <li><span class="tag yes" aria-hidden="true">&#10003;</span><span class="body"><strong>Specialized review.</strong> A dedicated, skeptical reviewer agent inspecting a diff for security or style without polluting the build context.</span></li>
+            <li><span class="tag yes" aria-hidden="true">&#10003;</span><span class="body"><strong>Bounded, well-specified subtasks.</strong> "Write unit tests for module X" given a clear interface and acceptance criteria.</span></li>
+            <li><span class="tag yes" aria-hidden="true">&#10003;</span><span class="body"><strong>Noise-heavy operations.</strong> Log triage, dependency audits, or large search sweeps whose raw output you don't want in the main thread.</span></li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3 style="color: var(--bad);">Not worth delegating</h3>
+          <ul class="scenario-list">
+            <li><span class="tag no" aria-hidden="true">&#10007;</span><span class="body"><strong>Trivial single-file edits.</strong> Rename a variable, fix a typo. The spawning overhead beats any benefit.</span></li>
+            <li><span class="tag no" aria-hidden="true">&#10007;</span><span class="body"><strong>Tasks needing tight shared state.</strong> Rapid back-and-forth where the agent must constantly see the orchestrator's evolving context.</span></li>
+            <li><span class="tag no" aria-hidden="true">&#10007;</span><span class="body"><strong>Highly interdependent edits.</strong> Changes that must stay consistent across files in lockstep risk conflicts when split across isolated agents.</span></li>
+            <li><span class="tag no" aria-hidden="true">&#10007;</span><span class="body"><strong>When serialization overhead &gt; benefit.</strong> If briefing and synthesis cost more than just doing the task inline, don't delegate.</span></li>
+            <li><span class="tag no" aria-hidden="true">&#10007;</span><span class="body"><strong>Tasks where the summary loses too much.</strong> Work whose value is in the details the orchestrator must see firsthand.</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout tip">
+        <strong>Heuristic:</strong> favor delegation when
+        <code>input_tokens_consumed &gt;&gt; summary_tokens_returned</code> and branches are independent. If
+        the task is small or the output must be fully inspected, stay in the main thread.
+      </div>
+    </section>
+
+    <!-- 6. BEST PRACTICES -->
+    <section id="practices">
+      <h2><span class="num">06</span>Best practices &amp; patterns</h2>
+      <p class="section-intro">Patterns that make delegation pay off rather than add overhead.</p>
+
+      <ol class="practices">
+        <li>
+          <strong>Write stateless, self-contained prompts.</strong>
+          <p>A subagent can't see the conversation. Give it the full brief in one shot: the goal, the constraints, file paths or context, and the exact shape of answer you want back. Assume zero shared memory.</p>
+        </li>
+        <li>
+          <strong>Scope tightly: one clear objective per subagent.</strong>
+          <p>Bounded tasks return cleaner summaries and fail less. "Find and summarize the rate-limiting logic" beats "look around and tell me about the backend."</p>
+        </li>
+        <li>
+          <strong>Specify the return contract.</strong>
+          <p>Tell the subagent exactly what to report (e.g., "list each endpoint, its auth requirement, and file:line"). A predictable summary format makes synthesis reliable and prevents lossy hand-offs.</p>
+        </li>
+        <li>
+          <strong>Fan out independent work; serialize dependent work.</strong>
+          <p>Run unrelated branches in parallel. When step B needs A's result, sequence them. Don't fan out tasks that share mutable state.</p>
+        </li>
+        <li>
+          <strong>Let the orchestrator own synthesis and final decisions.</strong>
+          <p>Subagents gather and propose. The orchestrator reconciles conflicts, holds the plan, and produces the final patch or answer. Keep authority in one place. Delegation is also <em>recursive</em>: a subagent can act as a sub-orchestrator and delegate further. Then "central authority" applies per level, and each parent owns synthesis for its own children.</p>
+        </li>
+        <li>
+          <strong>Grant least privilege.</strong>
+          <p>Give explorers and researchers read-only tools. Reserve write and execute access for engineering subagents. This limits the blast radius and sharpens each role.</p>
+        </li>
+        <li>
+          <strong>Verify, don't blindly trust, summaries.</strong>
+          <p>Because the orchestrator only sees the report, spot-check critical claims (re-open a file, re-run a test) before acting on high-stakes results.</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- 7. KEY TAKEAWAYS -->
+    <section id="takeaways">
+      <h2><span class="num">07</span>Key takeaways</h2>
+      <div class="takeaways">
+        <ul>
+          <li><strong>Isolation is the whole point.</strong> Subagents work in separate context windows and return only a final message you keep short. That one property drives clean context, parallelism, specialization, and fault containment.</li>
+          <li><strong>It's a tradeoff, not a free win.</strong> Delegation adds coordination latency and usually raises total token cost. Use it when the input is large, the branches are independent, and the summary is small, and use cheaper models for high-volume subagents to offset the premium.</li>
+          <li><strong>Match the role to the job.</strong> Explore, research, plan, engineer, review. Specialized prompts and least-privilege tools beat one generalist.</li>
+          <li><strong>Keep authority central.</strong> The orchestrator owns the plan and synthesizes. Subagents gather and propose.</li>
+          <li><strong>Don't over-delegate.</strong> Trivial edits and tightly coupled, shared-state work belong in the main thread.</li>
+        </ul>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>
+      A conceptual explainer on the orchestrator / subagent pattern in agentic coding. The pattern
+      (isolated context windows, parallel tool calls, role-specialized agents) shows up in current
+      agentic coding tools, but the exact mechanics, naming, and limits vary by tool and model version and
+      change fast. Check specifics against your tool's current docs. No vendor metrics are cited, and any
+      inline figures are just illustrative.
+    </p>
+  </footer>
+</body>
+</html>
